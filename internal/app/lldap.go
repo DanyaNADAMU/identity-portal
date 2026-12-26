@@ -19,6 +19,7 @@ import (
 type DirectoryClient interface {
 	UserExists(ctx context.Context, username, email string) (bool, error)
 	CreateActiveUser(ctx context.Context, username, displayName, email, mailAddr, password string, groups []string) error
+	ListUserGroups(ctx context.Context) (map[string][]string, error)
 }
 
 // LLDAPClient talks to LLDAP's HTTP GraphQL API for user/group CRUD and to
@@ -209,6 +210,34 @@ func (c *LLDAPClient) CreateActiveUser(ctx context.Context, username, displayNam
 		}
 	}
 	return nil
+}
+
+func (c *LLDAPClient) ListUserGroups(ctx context.Context) (map[string][]string, error) {
+	var res struct {
+		Users []struct {
+			ID     string `json:"id"`
+			Groups []struct {
+				DisplayName string `json:"displayName"`
+			} `json:"groups"`
+		} `json:"users"`
+	}
+	if err := c.graphql(ctx, `query { users { id groups { displayName } } }`, nil, &res); err != nil {
+		return nil, err
+	}
+	out := make(map[string][]string, len(res.Users))
+	for _, u := range res.Users {
+		if u.ID == "" {
+			continue
+		}
+		groups := make([]string, 0, len(u.Groups))
+		for _, g := range u.Groups {
+			if g.DisplayName != "" {
+				groups = append(groups, g.DisplayName)
+			}
+		}
+		out[u.ID] = groups
+	}
+	return out, nil
 }
 
 func (c *LLDAPClient) setPassword(ctx context.Context, username, password string) error {

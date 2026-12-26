@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"crypto/tls"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"log/slog"
@@ -33,6 +34,7 @@ type Config struct {
 	SMTPUseTLS      bool
 	MailmapHookURL  string // e.g. http://10.88.0.1:8099/hook
 	DovecotFile     string // e.g. /var/lib/identity-portal/dovecot/app-passwords
+	TiersToken      string // bearer token for GET /api/v1/tiers (optional; disabled if empty)
 	EnrollmentTTL   time.Duration
 	TrustedProxy    bool // true when sitting behind nginx stripping Remote-* headers
 	SecureCookies   bool
@@ -358,6 +360,7 @@ button{margin-top:.9rem;padding:.55rem 1rem;border:0;border-radius:8px;backgroun
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("GET /api/v1/tiers", s.handleTiers)
 	mux.HandleFunc("GET /enroll", s.handleEnrollGet)
 	mux.HandleFunc("POST /enroll", s.handleEnrollPost)
 	mux.HandleFunc("GET /verify", s.handleVerify)
@@ -391,6 +394,58 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write([]byte(`{"status":"ok"}`))
+}
+
+func (s *Server) handleTiers(w http.ResponseWriter, r *http.Request) {
+	if s.Cfg.TiersToken == "" {
+		http.Error(w, "not configured", http.StatusNotFound)
+		return
+	}
+	auth := strings.TrimSpace(r.Header.Get("Authorization"))
+	const prefix = "Bearer "
+	if !strings.HasPrefix(auth, prefix) {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	tok := strings.TrimSpace(strings.TrimPrefix(auth, prefix))
+	if subtle.ConstantTimeCompare([]byte(tok), []byte(s.Cfg.TiersToken)) != 1 {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	userGroups, err := s.Directory.ListUserGroups(ctx)
+	if err != nil {
+		s.Log.Error("list user groups failed", "err", err)
+		http.Error(w, "directory error", http.StatusBadGateway)
+		return
+	}
+	tiers := make(map[string]string, len(userGroups))
+	for user, groups := range userGroups {
+		hasAdmin, hasMembers, hasCommunity := false, false, false
+		for _, g := range groups {
+			switch g {
+			case "authentik Admins":
+				hasAdmin = true
+			case "Members":
+				hasMembers = true
+			case "Community":
+				hasCommunity = true
+			}
+		}
+		switch {
+		case hasAdmin:
+			tiers[user] = "admin"
+		case hasMembers:
+			tiers[user] = "members"
+		case hasCommunity:
+			tiers[user] = "community"
+		default:
+			tiers[user] = "none"
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"tiers": tiers})
 }
 
 func (s *Server) handleEnrollGet(w http.ResponseWriter, r *http.Request) {

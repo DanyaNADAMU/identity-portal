@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -78,6 +79,7 @@ func main() {
 			SMTPUseTLS:     envOr("PORTAL_SMTP_USE_TLS", "true") == "true",
 			MailmapHookURL: os.Getenv("PORTAL_MAILMAP_HOOK_URL"),
 			DovecotFile:    os.Getenv("PORTAL_DOVECOT_FILE"),
+			TiersToken:     os.Getenv("PORTAL_TIERS_TOKEN"),
 			TrustedProxy:   envOr("PORTAL_TRUSTED_PROXY", "true") == "true",
 			SecureCookies:  envOr("PORTAL_SECURE_COOKIES", "true") == "true",
 		}
@@ -135,7 +137,7 @@ func main() {
 			log.Error("create invite", "err", err)
 			os.Exit(1)
 		}
-		fmt.Println(code)
+		fmt.Println(strings.ToLower(code))
 
 	case "export-dovecot":
 		dest := envOr("PORTAL_DOVECOT_FILE", "/var/lib/identity-portal/dovecot/app-passwords")

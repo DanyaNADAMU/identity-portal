@@ -170,7 +170,7 @@ func (s *Store) ConsumePendingEnrollment(ctx context.Context, tokenHash string) 
 	if invCode != nil && *invCode != "" {
 		tag, err := tx.Exec(ctx, `
 			UPDATE invites SET used_at = now(), used_by = $2
-			WHERE code = $1 AND used_at IS NULL AND expires_at > now()
+			WHERE lower(code) = lower($1) AND used_at IS NULL AND expires_at > now()
 		`, *invCode, pe.Username)
 		if err != nil {
 			return PendingEnrollment{}, err

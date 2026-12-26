@@ -170,7 +170,7 @@ func (c *LLDAPClient) CreateActiveUser(ctx context.Context, username, displayNam
 			"email":       email,
 			"displayName": displayName,
 			"attributes": []map[string]any{
-				{"name": "mail", "value": []string{mailAddr}},
+				{"name": "mailbox", "value": []string{mailAddr}},
 			},
 		},
 	}, &created)

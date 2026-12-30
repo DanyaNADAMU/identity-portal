@@ -15,3 +15,9 @@ App-Password UI alongside Authelia + LLDAP (`ADR-0022`).
 - `GET /verify?token=...` — single-use email confirmation, creates LLDAP user & fires `mailmap-hook`.
 - `GET/POST /app-passwords`, `POST /app-passwords/revoke` — behind Authelia `two_factor` forward-auth (`Remote-User`).
 - `GET /healthz`, `GET /metrics` (loopback).
+
+## License
+
+**GNU Affero General Public License v3.0** — see [`LICENSE`](LICENSE). The
+portal is a network service, so a modified instance exposed to users must offer
+them its modified source.

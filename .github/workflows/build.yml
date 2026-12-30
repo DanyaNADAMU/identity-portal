@@ -19,6 +19,12 @@ jobs:
           go-version: "1.24"
       - run: go test -race -v ./...
       - run: go vet ./...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # The stylesheet is copied from the Design repository, so a stale copy and a
+      # hard-coded colour are both possible and both invisible in review.
+      - run: node scripts/check-style-drift.mjs
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io

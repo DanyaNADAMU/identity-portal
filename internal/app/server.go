@@ -21,23 +21,23 @@ import (
 )
 
 type Config struct {
-	ListenAddr      string
-	MetricsAddr     string
-	PublicURL       string // e.g. https://auth.nada.mu
-	PortalURL       string // e.g. https://auth.nada.mu/portal
-	MailDomain      string // e.g. nada.mu
-	SMTPHost        string
-	SMTPPort        string
-	SMTPUser        string
-	SMTPPass        string
-	SMTPFrom        string
-	SMTPUseTLS      bool
-	MailmapHookURL  string // e.g. http://10.88.0.1:8099/hook
-	DovecotFile     string // e.g. /var/lib/identity-portal/dovecot/app-passwords
-	TiersToken      string // bearer token for GET /api/v1/tiers (optional; disabled if empty)
-	EnrollmentTTL   time.Duration
-	TrustedProxy    bool // true when sitting behind nginx stripping Remote-* headers
-	SecureCookies   bool
+	ListenAddr     string
+	MetricsAddr    string
+	PublicURL      string // e.g. https://auth.nada.mu
+	PortalURL      string // e.g. https://auth.nada.mu/portal
+	MailDomain     string // e.g. nada.mu
+	SMTPHost       string
+	SMTPPort       string
+	SMTPUser       string
+	SMTPPass       string
+	SMTPFrom       string
+	SMTPUseTLS     bool
+	MailmapHookURL string // e.g. http://10.88.0.1:8099/hook
+	DovecotFile    string // e.g. /var/lib/identity-portal/dovecot/app-passwords
+	TiersToken     string // bearer token for GET /api/v1/tiers (optional; disabled if empty)
+	EnrollmentTTL  time.Duration
+	TrustedProxy   bool // true when sitting behind nginx stripping Remote-* headers
+	SecureCookies  bool
 }
 
 type Server struct {
@@ -132,94 +132,94 @@ func detectLang(r *http.Request) string {
 
 var messages = map[string]map[string]string{
 	"ru": {
-		"title_enroll":            "Регистрация",
-		"title_verify_ok":         "Почта подтверждена",
-		"title_verify_sent":       "Проверьте почту",
-		"title_app_pw":            "Пароли приложений",
-		"username":                "Имя пользователя",
-		"display_name":            "Отображаемое имя",
-		"email":                   "Внешняя почта",
-		"password":                "Пароль",
-		"password_repeat":         "Повторите пароль",
-		"invite":                  "Инвайт-код (необязательно)",
-		"submit":                  "Зарегистрироваться",
-		"verify_sent_body":        "Мы отправили ссылку подтверждения на ваш адрес. Перейдите по ней в течение 30 минут, чтобы активировать аккаунт.",
-		"verify_ok_body":          "Аккаунт активирован. Теперь можно войти.",
-		"login_link":              "Перейти ко входу",
-		"username_required":       "Укажите имя пользователя.",
-		"username_length":         "Имя должно быть от 3 до 32 символов.",
-		"username_alphabet":       "Допустимы только латинские буквы, цифры и дефис.",
-		"username_hyphen_edge":    "Имя не может начинаться или заканчиваться дефисом.",
-		"username_hyphen_repeat":  "Двойной дефис запрещён.",
-		"username_digits":         "Имя не может состоять только из цифр.",
-		"username_reserved":       "Это имя зарезервировано.",
-		"username_prefix":         "Этот префикс зарезервирован.",
-		"email_required":          "Укажите корректную почту.",
-		"email_incomplete":        "Неполный адрес почты.",
-		"email_internal":          "Нельзя использовать внутренний домен почты.",
-		"password_short":          "Пароль должен быть не короче 10 символов.",
-		"password_mismatch":       "Пароли не совпадают.",
-		"invalid_invite":          "Инвайт-код недействителен или уже использован.",
-		"already_taken":           "Имя пользователя или почта уже заняты.",
-		"rate_limited":            "Слишком много попыток. Подождите минуту.",
-		"csrf_invalid":            "Сессия формы истекла. Обновите страницу.",
-		"verify_invalid":          "Ссылка недействительна или истекла.",
-		"internal_error":          "Внутренняя ошибка. Попробуйте позже.",
-		"mail_subject":            "Подтвердите регистрацию",
-		"app_pw_intro":            "Пароли приложений предназначены только для клиентов без поддержки SSO/MFA (IMAP, SMTP, ManageSieve, Mumble). Они генерируются автоматически и не совпадают с основным паролем.",
-		"app_pw_service":          "Сервис",
-		"app_pw_label":            "Устройство / название",
-		"app_pw_create":           "Создать пароль",
-		"app_pw_revoke":           "Отозвать",
-		"app_pw_once":             "Сохраните этот пароль сейчас — он больше не будет показан:",
-		"app_pw_empty":            "Активных паролей приложений нет.",
-		"app_pw_label_required":   "Укажите название устройства.",
-		"app_pw_service_invalid":  "Недопустимый сервис.",
+		"title_enroll":           "Регистрация",
+		"title_verify_ok":        "Почта подтверждена",
+		"title_verify_sent":      "Проверьте почту",
+		"title_app_pw":           "Пароли приложений",
+		"username":               "Имя пользователя",
+		"display_name":           "Отображаемое имя",
+		"email":                  "Внешняя почта",
+		"password":               "Пароль",
+		"password_repeat":        "Повторите пароль",
+		"invite":                 "Инвайт-код (необязательно)",
+		"submit":                 "Зарегистрироваться",
+		"verify_sent_body":       "Мы отправили ссылку подтверждения на ваш адрес. Перейдите по ней в течение 30 минут, чтобы активировать аккаунт.",
+		"verify_ok_body":         "Аккаунт активирован. Теперь можно войти.",
+		"login_link":             "Перейти ко входу",
+		"username_required":      "Укажите имя пользователя.",
+		"username_length":        "Имя должно быть от 3 до 32 символов.",
+		"username_alphabet":      "Допустимы только латинские буквы, цифры и дефис.",
+		"username_hyphen_edge":   "Имя не может начинаться или заканчиваться дефисом.",
+		"username_hyphen_repeat": "Двойной дефис запрещён.",
+		"username_digits":        "Имя не может состоять только из цифр.",
+		"username_reserved":      "Это имя зарезервировано.",
+		"username_prefix":        "Этот префикс зарезервирован.",
+		"email_required":         "Укажите корректную почту.",
+		"email_incomplete":       "Неполный адрес почты.",
+		"email_internal":         "Нельзя использовать внутренний домен почты.",
+		"password_short":         "Пароль должен быть не короче 10 символов.",
+		"password_mismatch":      "Пароли не совпадают.",
+		"invalid_invite":         "Инвайт-код недействителен или уже использован.",
+		"already_taken":          "Имя пользователя или почта уже заняты.",
+		"rate_limited":           "Слишком много попыток. Подождите минуту.",
+		"csrf_invalid":           "Сессия формы истекла. Обновите страницу.",
+		"verify_invalid":         "Ссылка недействительна или истекла.",
+		"internal_error":         "Внутренняя ошибка. Попробуйте позже.",
+		"mail_subject":           "Подтвердите регистрацию",
+		"app_pw_intro":           "Пароли приложений предназначены только для клиентов без поддержки SSO/MFA (IMAP, SMTP, ManageSieve, Mumble). Они генерируются автоматически и не совпадают с основным паролем.",
+		"app_pw_service":         "Сервис",
+		"app_pw_label":           "Устройство / название",
+		"app_pw_create":          "Создать пароль",
+		"app_pw_revoke":          "Отозвать",
+		"app_pw_once":            "Сохраните этот пароль сейчас — он больше не будет показан:",
+		"app_pw_empty":           "Активных паролей приложений нет.",
+		"app_pw_label_required":  "Укажите название устройства.",
+		"app_pw_service_invalid": "Недопустимый сервис.",
 	},
 	"en": {
-		"title_enroll":            "Sign up",
-		"title_verify_ok":         "Email confirmed",
-		"title_verify_sent":       "Check your inbox",
-		"title_app_pw":            "App Passwords",
-		"username":                "Username",
-		"display_name":            "Display name",
-		"email":                   "External email",
-		"password":                "Password",
-		"password_repeat":         "Repeat password",
-		"invite":                  "Invitation code (optional)",
-		"submit":                  "Create account",
-		"verify_sent_body":        "We sent a confirmation link to your email address. Open it within 30 minutes to activate your account.",
-		"verify_ok_body":          "Your account is now active. You can sign in.",
-		"login_link":              "Go to sign in",
-		"username_required":       "Username is required.",
-		"username_length":         "Username must be 3 to 32 characters long.",
-		"username_alphabet":       "Only lowercase letters, digits, and hyphens are allowed.",
-		"username_hyphen_edge":    "Username cannot start or end with a hyphen.",
-		"username_hyphen_repeat":  "Consecutive hyphens are not allowed.",
-		"username_digits":         "Username cannot consist of digits only.",
-		"username_reserved":       "This username is reserved.",
-		"username_prefix":         "This prefix is reserved.",
-		"email_required":          "Please enter a valid email address.",
-		"email_incomplete":        "Email address looks incomplete.",
-		"email_internal":          "Internal mail domain addresses are not allowed for sign-up.",
-		"password_short":          "Password must be at least 10 characters.",
-		"password_mismatch":       "Passwords do not match.",
-		"invalid_invite":          "Invitation code is invalid or already used.",
-		"already_taken":           "Username or email is already taken.",
-		"rate_limited":            "Too many attempts. Please wait a minute.",
-		"csrf_invalid":            "Form session expired. Please refresh.",
-		"verify_invalid":          "Verification link is invalid or expired.",
-		"internal_error":          "Internal error. Please try again later.",
-		"mail_subject":            "Confirm your registration",
-		"app_pw_intro":            "App Passwords are for clients without SSO/MFA support only (IMAP, SMTP, ManageSieve, Mumble). They are generated automatically and never match your primary password.",
-		"app_pw_service":          "Service",
-		"app_pw_label":            "Device / label",
-		"app_pw_create":           "Generate password",
-		"app_pw_revoke":           "Revoke",
-		"app_pw_once":             "Copy this password now — it will not be shown again:",
-		"app_pw_empty":            "No active app passwords.",
-		"app_pw_label_required":   "Device label is required.",
-		"app_pw_service_invalid":  "Invalid service.",
+		"title_enroll":           "Sign up",
+		"title_verify_ok":        "Email confirmed",
+		"title_verify_sent":      "Check your inbox",
+		"title_app_pw":           "App Passwords",
+		"username":               "Username",
+		"display_name":           "Display name",
+		"email":                  "External email",
+		"password":               "Password",
+		"password_repeat":        "Repeat password",
+		"invite":                 "Invitation code (optional)",
+		"submit":                 "Create account",
+		"verify_sent_body":       "We sent a confirmation link to your email address. Open it within 30 minutes to activate your account.",
+		"verify_ok_body":         "Your account is now active. You can sign in.",
+		"login_link":             "Go to sign in",
+		"username_required":      "Username is required.",
+		"username_length":        "Username must be 3 to 32 characters long.",
+		"username_alphabet":      "Only lowercase letters, digits, and hyphens are allowed.",
+		"username_hyphen_edge":   "Username cannot start or end with a hyphen.",
+		"username_hyphen_repeat": "Consecutive hyphens are not allowed.",
+		"username_digits":        "Username cannot consist of digits only.",
+		"username_reserved":      "This username is reserved.",
+		"username_prefix":        "This prefix is reserved.",
+		"email_required":         "Please enter a valid email address.",
+		"email_incomplete":       "Email address looks incomplete.",
+		"email_internal":         "Internal mail domain addresses are not allowed for sign-up.",
+		"password_short":         "Password must be at least 10 characters.",
+		"password_mismatch":      "Passwords do not match.",
+		"invalid_invite":         "Invitation code is invalid or already used.",
+		"already_taken":          "Username or email is already taken.",
+		"rate_limited":           "Too many attempts. Please wait a minute.",
+		"csrf_invalid":           "Form session expired. Please refresh.",
+		"verify_invalid":         "Verification link is invalid or expired.",
+		"internal_error":         "Internal error. Please try again later.",
+		"mail_subject":           "Confirm your registration",
+		"app_pw_intro":           "App Passwords are for clients without SSO/MFA support only (IMAP, SMTP, ManageSieve, Mumble). They are generated automatically and never match your primary password.",
+		"app_pw_service":         "Service",
+		"app_pw_label":           "Device / label",
+		"app_pw_create":          "Generate password",
+		"app_pw_revoke":          "Revoke",
+		"app_pw_once":            "Copy this password now — it will not be shown again:",
+		"app_pw_empty":           "No active app passwords.",
+		"app_pw_label_required":  "Device label is required.",
+		"app_pw_service_invalid": "Invalid service.",
 	},
 }
 
@@ -269,97 +269,83 @@ var enrollTmpl = template.Must(template.New("enroll").Parse(`<!doctype html>
 <html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>{{.Title}}</title>
-<style>
-body{font-family:system-ui,-apple-system,sans-serif;background:#111318;color:#e8ecf1;display:flex;justify-content:center;padding:2rem 1rem}
-.card{background:#1b1f27;border:1px solid #2a3140;border-radius:12px;max-width:440px;width:100%;padding:1.5rem}
-h1{margin:0 0 1rem;font-size:1.35rem}
-label{display:block;font-size:.9rem;margin:.85rem 0 .25rem;color:#c3cbd6}
-input,select{width:100%;box-sizing:border-box;padding:.6rem .7rem;border-radius:8px;border:1px solid #353e50;background:#12151c;color:#e8ecf1;font-size:.95rem}
-button{margin-top:1.1rem;width:100%;padding:.65rem;border:0;border-radius:8px;background:#3b82f6;color:#fff;font-size:1rem;cursor:pointer}
-.err{background:#3b1f22;border:1px solid #8a3038;color:#ffd0d4;padding:.6rem .75rem;border-radius:8px;margin-bottom:1rem}
-.ok{background:#173226;border:1px solid #2c7a57;color:#c8f7df;padding:.75rem;border-radius:8px;margin-bottom:1rem;word-break:break-all}
-.pw{font-family:ui-monospace,monospace;font-size:1.05rem;font-weight:600;margin-top:.4rem}
-.row{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #2a3140;padding:.6rem 0;gap:.5rem}
-.row form{margin:0}.row button{margin:0;width:auto;background:#8a3038;padding:.35rem .7rem;font-size:.85rem}
-.lang{font-size:.8rem;float:right;color:#8fa0b8}.lang a{color:#8fa0b8}
-</style>
+<link rel="stylesheet" href="/static/app.css">
+<script>(function(){try{var t=localStorage.getItem("park_theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.classList.toggle("dark",t==="dark");document.documentElement.style.colorScheme=t}catch(e){}})()</script>
 </head>
-<body><div class="card">
-<div class="lang"><a href="?lang=ru">RU</a> · <a href="?lang=en">EN</a></div>
-<h1>{{.Title}}</h1>
-{{if .Error}}<div class="err">{{.Error}}</div>{{end}}
-{{if .Success}}<div class="ok">{{.Success}}</div>{{end}}
-{{if .Body}}<p>{{.Body}}</p>{{end}}
-{{if .Link}}<p><a style="color:#60a5fa" href="{{.Link}}">{{.LinkText}}</a></p>{{end}}
+<body class="page">
+<main class="card" style="max-width:28rem">
+<nav class="lang"><a href="?lang=ru">RU</a> · <a href="?lang=en">EN</a></nav>
+<h1 class="card__title" style="font-size:1.125rem">{{.Title}}</h1>
+{{if .Error}}<div class="alert alert--danger" role="alert">{{.Error}}</div>{{end}}
+{{if .Success}}<div class="alert alert--success">{{.Success}}</div>{{end}}
+{{if .Body}}<p class="card__desc">{{.Body}}</p>{{end}}
+{{if .Link}}<p><a href="{{.Link}}">{{.LinkText}}</a></p>{{end}}
 {{if .ShowForm}}
 <form method="post" action="">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 <input type="hidden" name="lang" value="{{.Lang}}">
-<label>{{.T.username}}</label><input name="username" required autocomplete="username" value="{{.Username}}">
-<label>{{.T.display_name}}</label><input name="name" required value="{{.Name}}">
-<label>{{.T.email}}</label><input name="email" type="email" required autocomplete="email" value="{{.Email}}">
-<label>{{.T.password}}</label><input name="password" type="password" required autocomplete="new-password">
-<label>{{.T.password_repeat}}</label><input name="password_repeat" type="password" required autocomplete="new-password">
-<label>{{.T.invite}}</label><input name="invite" value="{{.Invite}}">
-<button type="submit">{{.T.submit}}</button>
+<div class="field"><label class="field__label" for="f-username">{{.T.username}}</label><input class="field__input" id="f-username" name="username" required autocomplete="username" value="{{.Username}}"></div>
+<div class="field"><label class="field__label" for="f-name">{{.T.display_name}}</label><input class="field__input" id="f-name" name="name" required value="{{.Name}}"></div>
+<div class="field"><label class="field__label" for="f-email">{{.T.email}}</label><input class="field__input" id="f-email" name="email" type="email" required autocomplete="email" value="{{.Email}}"></div>
+<div class="field"><label class="field__label" for="f-pw">{{.T.password}}</label><input class="field__input" id="f-pw" name="password" type="password" required autocomplete="new-password"></div>
+<div class="field"><label class="field__label" for="f-pw2">{{.T.password_repeat}}</label><input class="field__input" id="f-pw2" name="password_repeat" type="password" required autocomplete="new-password"></div>
+<div class="field"><label class="field__label" for="f-invite">{{.T.invite}}</label><input class="field__input" id="f-invite" name="invite" value="{{.Invite}}"></div>
+<button class="btn btn--default btn--block" type="submit">{{.T.submit}}</button>
 </form>
 {{end}}
-</div></body></html>`))
+</main>
+</body></html>`))
 
 var appPwTmpl = template.Must(template.New("apppw").Parse(`<!doctype html>
 <html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>{{.T.title_app_pw}}</title>
-<style>
-body{font-family:system-ui,-apple-system,sans-serif;background:#111318;color:#e8ecf1;display:flex;justify-content:center;padding:2rem 1rem}
-.card{background:#1b1f27;border:1px solid #2a3140;border-radius:12px;max-width:560px;width:100%;padding:1.5rem}
-h1{margin:0 0 .5rem;font-size:1.35rem}
-p.intro{color:#aeb8c6;font-size:.9rem;margin-top:0}
-label{display:block;font-size:.9rem;margin:.7rem 0 .2rem;color:#c3cbd6}
-input,select{width:100%;box-sizing:border-box;padding:.55rem .7rem;border-radius:8px;border:1px solid #353e50;background:#12151c;color:#e8ecf1}
-button{margin-top:.9rem;padding:.55rem 1rem;border:0;border-radius:8px;background:#3b82f6;color:#fff;cursor:pointer}
-.err{background:#3b1f22;border:1px solid #8a3038;color:#ffd0d4;padding:.6rem .75rem;border-radius:8px;margin-bottom:1rem}
-.ok{background:#173226;border:1px solid #2c7a57;color:#c8f7df;padding:.75rem;border-radius:8px;margin-bottom:1rem}
-.pw{font-family:ui-monospace,monospace;font-size:1.1rem;font-weight:700;letter-spacing:.03em;margin-top:.4rem;user-select:all}
-.row{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #2a3140;padding:.6rem 0;gap:.75rem}
-.row button{margin:0;background:#8a3038;padding:.35rem .7rem;font-size:.85rem}
-.meta{font-size:.85rem;color:#aeb8c6}
-</style>
+<link rel="stylesheet" href="/static/app.css">
+<script>(function(){try{var t=localStorage.getItem("park_theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.classList.toggle("dark",t==="dark");document.documentElement.style.colorScheme=t}catch(e){}})()</script>
 </head>
-<body><div class="card">
-<h1>{{.T.title_app_pw}} — {{.User}}</h1>
-<p class="intro">{{.T.app_pw_intro}}</p>
-{{if .Error}}<div class="err">{{.Error}}</div>{{end}}
-{{if .Generated}}<div class="ok">{{.T.app_pw_once}}<div class="pw">{{.Generated}}</div></div>{{end}}
+<body class="page">
+<main class="card" style="max-width:35rem">
+<h1 class="card__title" style="font-size:1.125rem">{{.T.title_app_pw}} — {{.User}}</h1>
+<p class="card__desc">{{.T.app_pw_intro}}</p>
+{{if .Error}}<div class="alert alert--danger" role="alert">{{.Error}}</div>{{end}}
+{{if .Generated}}<div class="alert alert--success">{{.T.app_pw_once}}<div class="pw">{{.Generated}}</div></div>{{end}}
 <form method="post" action="">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>{{.T.app_pw_service}}</label>
-<select name="service"><option value="mail">mail (IMAP/SMTP/Sieve)</option><option value="mumble">mumble</option></select>
-<label>{{.T.app_pw_label}}</label>
-<input name="label" required maxlength="64" placeholder="Thunderbird / Phone">
-<button type="submit">{{.T.app_pw_create}}</button>
+<div class="field"><label class="field__label" for="f-service">{{.T.app_pw_service}}</label>
+<select class="field__select" id="f-service" name="service"><option value="mail">mail (IMAP/SMTP/Sieve)</option><option value="mumble">mumble</option></select></div>
+<div class="field"><label class="field__label" for="f-label">{{.T.app_pw_label}}</label>
+<input class="field__input" id="f-label" name="label" required maxlength="64" placeholder="Thunderbird / Phone"></div>
+<button class="btn btn--default" type="submit">{{.T.app_pw_create}}</button>
 </form>
-<div style="margin-top:1.25rem">
+<div class="table-wrap" style="margin-top:1.25rem">
 {{if .Rows}}
+<table class="table"><tbody>
 {{range .Rows}}
-<div class="row">
-<div><strong>{{.Service}}</strong> — {{.DeviceLabel}}<div class="meta">{{.CreatedAt.Format "2006-01-02 15:04"}}</div></div>
+<tr>
+<td><strong>{{.Service}}</strong> — {{.DeviceLabel}}<div class="meta">{{.CreatedAt.Format "2006-01-02 15:04"}}</div></td>
+<td data-numeric>
 <form method="post" action="/app-passwords/revoke">
 <input type="hidden" name="csrf" value="{{$.CSRF}}">
 <input type="hidden" name="id" value="{{.ID}}">
-<button type="submit">{{$.T.app_pw_revoke}}</button>
+<button class="btn btn--destructive btn--sm" type="submit">{{$.T.app_pw_revoke}}</button>
 </form>
-</div>
+</td>
+</tr>
 {{end}}
-{{else}}<p class="meta">{{.T.app_pw_empty}}</p>{{end}}
+</tbody></table>
+{{else}}<p class="empty__desc" style="padding:1rem">{{.T.app_pw_empty}}</p>{{end}}
 </div>
-</div></body></html>`))
+</main>
+</body></html>`))
 
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("GET /static/app.css", s.handleStylesheet)
 	mux.HandleFunc("GET /api/v1/tiers", s.handleTiers)
 	mux.HandleFunc("GET /enroll", s.handleEnrollGet)
 	mux.HandleFunc("POST /enroll", s.handleEnrollPost)

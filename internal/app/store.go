@@ -36,8 +36,35 @@ type AppPasswordRow struct {
 	RevokedAt   *time.Time
 }
 
+type PortalStore interface {
+	Ping(ctx context.Context) error
+	ValidateInvite(ctx context.Context, code string) (string, error)
+	CreatePendingEnrollment(ctx context.Context, tokenHash string, pe PendingEnrollment) error
+	ConsumePendingEnrollment(ctx context.Context, tokenHash string) (PendingEnrollment, error)
+	ClearPendingPassword(ctx context.Context, tokenHash string) error
+	ListActiveAppPasswords(ctx context.Context, username string) ([]AppPasswordRow, error)
+	CreateAppPassword(ctx context.Context, id, username, service, deviceLabel, phcHash string) error
+	RevokeAppPassword(ctx context.Context, id, username string) (bool, error)
+	ExportServiceHashes(ctx context.Context, service string) ([]AppPasswordRow, error)
+}
+
+var (
+	ErrInviteInvalid     = errors.New("invalid_invite")
+	ErrInviteUnavailable = errors.New("invite_unavailable")
+	ErrEnrollmentInvalid = errors.New("verify_invalid")
+)
+
 type Store struct {
 	Pool *pgxpool.Pool
+}
+
+func (s *Store) Ping(ctx context.Context) error {
+	return s.Pool.Ping(ctx)
+}
+
+func (s *Store) ClearPendingPassword(ctx context.Context, tokenHash string) error {
+	_, err := s.Pool.Exec(ctx, `UPDATE pending_enrollments SET password_enc = '' WHERE token_hash = $1`, tokenHash)
+	return err
 }
 
 func OpenStore(ctx context.Context, dsn string) (*Store, error) {
@@ -111,13 +138,20 @@ func HashToken(token string) string {
 }
 
 func (s *Store) CreateInvite(ctx context.Context, code, tier, createdBy string, ttl time.Duration) error {
+	c := strings.ToLower(strings.TrimSpace(code))
+	if c == "" {
+		return errors.New("invite code must not be empty")
+	}
 	if _, ok := AllowedInviteTiers[tier]; !ok {
 		return fmt.Errorf("invalid invite tier %q", tier)
+	}
+	if ttl <= 0 {
+		return fmt.Errorf("invite ttl must be positive, got %s", ttl)
 	}
 	_, err := s.Pool.Exec(ctx, `
 		INSERT INTO invites (code, tier, created_by, expires_at)
 		VALUES ($1, $2, $3, $4)
-	`, strings.ToLower(strings.TrimSpace(code)), tier, createdBy, time.Now().Add(ttl))
+	`, c, tier, createdBy, time.Now().Add(ttl))
 	return err
 }
 
@@ -129,13 +163,13 @@ func (s *Store) ValidateInvite(ctx context.Context, code string) (string, error)
 	var tier string
 	err := s.Pool.QueryRow(ctx, `
 		SELECT tier FROM invites
-		WHERE code = $1 AND used_at IS NULL AND expires_at > now()
+		WHERE lower(code) = lower($1) AND used_at IS NULL AND expires_at > now()
 	`, c).Scan(&tier)
 	if err != nil {
-		return "", errors.New("invalid_invite")
+		return "", ErrInviteInvalid
 	}
 	if _, ok := AllowedInviteTiers[tier]; !ok {
-		return "", errors.New("invalid_invite")
+		return "", ErrInviteInvalid
 	}
 	return tier, nil
 }
@@ -165,9 +199,17 @@ func (s *Store) ConsumePendingEnrollment(ctx context.Context, tokenHash string) 
 		RETURNING username, display_name, email, password_enc, locale, invite_code, invite_tier
 	`, tokenHash).Scan(&pe.Username, &pe.DisplayName, &pe.Email, &pe.PasswordEnc, &pe.Locale, &invCode, &invTier)
 	if err != nil {
-		return PendingEnrollment{}, err
+		return PendingEnrollment{}, ErrEnrollmentInvalid
 	}
 	if invCode != nil && *invCode != "" {
+		// Reject tampered or disallowed tier values and roll back rather than
+		// silently downgrading or granting an unexpected group.
+		if invTier == nil {
+			return PendingEnrollment{}, ErrInviteInvalid
+		}
+		if _, ok := AllowedInviteTiers[*invTier]; !ok {
+			return PendingEnrollment{}, ErrInviteInvalid
+		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE invites SET used_at = now(), used_by = $2
 			WHERE lower(code) = lower($1) AND used_at IS NULL AND expires_at > now()
@@ -175,10 +217,11 @@ func (s *Store) ConsumePendingEnrollment(ctx context.Context, tokenHash string) 
 		if err != nil {
 			return PendingEnrollment{}, err
 		}
-		if tag.RowsAffected() == 1 && invTier != nil {
-			pe.InviteCode = *invCode
-			pe.InviteTier = *invTier
+		if tag.RowsAffected() != 1 {
+			return PendingEnrollment{}, ErrInviteUnavailable
 		}
+		pe.InviteCode = *invCode
+		pe.InviteTier = *invTier
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return PendingEnrollment{}, err

@@ -12,12 +12,28 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: portal
+          POSTGRES_PASSWORD: portal_test_password
+          POSTGRES_DB: portal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U portal -d portal_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
       - run: go test -race -v ./...
+        env:
+          TEST_DATABASE_URL: postgres://portal:portal_test_password@127.0.0.1:5432/portal_test?sslmode=disable
       - run: go vet ./...
       - uses: docker/login-action@v3
         with:

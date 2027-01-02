@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"log/slog"
@@ -43,10 +44,11 @@ type Config struct {
 type Server struct {
 	Cfg       Config
 	Policy    *NamespacePolicy
-	Store     *Store
+	Store     PortalStore
 	Directory DirectoryClient
 	Sealer    *Sealer
 	Log       *slog.Logger
+	SendMail  func(to, lang, verifyURL string) error
 
 	rateMu  sync.Mutex
 	buckets map[string]*rateBucket
@@ -65,7 +67,7 @@ type rateBucket struct {
 	last   time.Time
 }
 
-func NewServer(cfg Config, policy *NamespacePolicy, store *Store, dir DirectoryClient, sealer *Sealer, log *slog.Logger) *Server {
+func NewServer(cfg Config, policy *NamespacePolicy, store PortalStore, dir DirectoryClient, sealer *Sealer, log *slog.Logger) *Server {
 	if cfg.EnrollmentTTL == 0 {
 		cfg.EnrollmentTTL = 30 * time.Minute
 	}
@@ -164,6 +166,7 @@ var messages = map[string]map[string]string{
 		"rate_limited":            "Слишком много попыток. Подождите минуту.",
 		"csrf_invalid":            "Сессия формы истекла. Обновите страницу.",
 		"verify_invalid":          "Ссылка недействительна или истекла.",
+		"verify_invite_used":      "Инвайт-код уже был использован или истёк — аккаунт не создан.",
 		"internal_error":          "Внутренняя ошибка. Попробуйте позже.",
 		"mail_subject":            "Подтвердите регистрацию",
 		"app_pw_intro":            "Пароли приложений предназначены только для клиентов без поддержки SSO/MFA (IMAP, SMTP, ManageSieve, Mumble). Они генерируются автоматически и не совпадают с основным паролем.",
@@ -209,6 +212,7 @@ var messages = map[string]map[string]string{
 		"rate_limited":            "Too many attempts. Please wait a minute.",
 		"csrf_invalid":            "Form session expired. Please refresh.",
 		"verify_invalid":          "Verification link is invalid or expired.",
+		"verify_invite_used":      "This invitation code was already used or has expired — no account was created.",
 		"internal_error":          "Internal error. Please try again later.",
 		"mail_subject":            "Confirm your registration",
 		"app_pw_intro":            "App Passwords are for clients without SSO/MFA support only (IMAP, SMTP, ManageSieve, Mumble). They are generated automatically and never match your primary password.",
@@ -387,7 +391,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	if s.Store != nil {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		if err := s.Store.Pool.Ping(ctx); err != nil {
+		if err := s.Store.Ping(ctx); err != nil {
 			http.Error(w, "db down", http.StatusServiceUnavailable)
 			return
 		}
@@ -561,7 +565,11 @@ func (s *Server) handleEnrollPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	verifyURL := strings.TrimRight(s.Cfg.PortalURL, "/") + "/verify?token=" + token + "&lang=" + lang
-	if err := s.sendVerificationMail(email, lang, verifyURL); err != nil {
+	sendMail := s.sendVerificationMail
+	if s.SendMail != nil {
+		sendMail = s.SendMail
+	}
+	if err := sendMail(email, lang, verifyURL); err != nil {
 		s.smtpErrors.Add(1)
 		s.Log.Error("smtp send failed", "err", err)
 		renderErr(http.StatusBadGateway, "internal_error")
@@ -589,6 +597,14 @@ func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	pe, err := s.Store.ConsumePendingEnrollment(ctx, HashToken(token))
 	if err != nil {
+		if errors.Is(err, ErrInviteUnavailable) || errors.Is(err, ErrInviteInvalid) {
+			w.WriteHeader(http.StatusConflict)
+			_ = enrollTmpl.Execute(w, map[string]any{
+				"Lang": lang, "Title": msg(lang, "title_enroll"), "T": messages[lang],
+				"Error": msg(lang, "verify_invite_used"), "ShowForm": false,
+			})
+			return
+		}
 		w.WriteHeader(http.StatusBadRequest)
 		_ = enrollTmpl.Execute(w, map[string]any{
 			"Lang": lang, "Title": msg(lang, "title_enroll"), "T": messages[lang],
@@ -603,17 +619,23 @@ func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	groups := []string{"Users"}
-	if gName, ok := AllowedInviteTiers[pe.InviteTier]; ok {
+	if pe.InviteTier != "" {
+		gName, ok := AllowedInviteTiers[pe.InviteTier]
+		if !ok {
+			s.Log.Error("invalid invite tier on verified enrollment", "username", pe.Username, "tier", pe.InviteTier)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
 		groups = append(groups, gName)
 	}
 	mailAddr := pe.Username + "@" + strings.ToLower(s.Cfg.MailDomain)
 	if err := s.Directory.CreateActiveUser(ctx, pe.Username, pe.DisplayName, pe.Email, mailAddr, pw, groups); err != nil {
-		s.Log.Error("lldap create user failed", "err", err, "username", pe.Username)
+		s.Log.Error("lldap create user failed", "err", err, "username", pe.Username, "has_invite", pe.InviteCode != "")
 		http.Error(w, "account creation failed", http.StatusInternalServerError)
 		return
 	}
 	// Clear sealed password copy immediately after provisioning.
-	_, _ = s.Store.Pool.Exec(ctx, `UPDATE pending_enrollments SET password_enc = '' WHERE token_hash = $1`, HashToken(token))
+	_ = s.Store.ClearPendingPassword(ctx, HashToken(token))
 	s.verifyTotal.Add(1)
 	s.triggerMailmapHook(ctx)
 
